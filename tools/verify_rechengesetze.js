@@ -114,9 +114,13 @@ for (const [label, result] of [['550 + 90 + 50', 690], ['301 − (100 − 99)', 
   assert(allStandard.some(t => t.label === label && t.targetKey === String(result)), label);
 }
 const smartPresets = core.EZ_PRESETS.filter(p => p.mode === 'smartArithmetic');
-assert.equal(smartPresets.length, 18);
+assert.equal(smartPresets.length, 22);
+const classWorkPreset = smartPresets.find(p => p.id === 'smart-22');
+assert(classWorkPreset, 'The classwork preset must be available in the catalog.');
 for (const p of smartPresets) {
-  assert(p.label.startsWith(`Klasse 5 · bis ${p.params.smartLevel === 'easy' ? 100 : 1000}: `), p.label);
+  if (p !== classWorkPreset) {
+    assert(p.label.startsWith(`Klasse 5 · bis ${p.params.smartLevel === 'easy' ? 100 : 1000}: `), p.label);
+  }
   assert(p.label.endsWith(` · ${p.params.grid}×${p.params.grid} · ${p.params.cards} Karten`), p.label);
 }
 const presets = smartPresets.filter(p => /^smart-1[1-8]$/.test(p.id));
@@ -124,19 +128,109 @@ assert.equal(presets.length, 8);
 for (const level of ['easy', 'standard']) for (const family of families) {
   assert.equal(presets.filter(p => p.params.smartLevel === level && p.params.smartFamily === family).length, 1);
 }
-for (const preset of presets) {
+function verifyPresetCards(preset, cardCount) {
   const set = core.createCardSet(preset);
-  assert.equal(set.cards.length, 60);
+  assert.equal(set.cards.length, cardCount);
   assert.equal(set.params.grid, 3);
   assert.equal(set.codeKind, 'preset');
   assert.equal(set.paperCode.replace(/-/g, '').length, 12);
-  assert.equal(new Set(set.cards.map(c => [...c.entries.map(e => e.targetKey)].sort().join(','))).size, 60);
+  assert.equal(new Set(set.cards.map(c => [...c.entries.map(e => e.targetKey)].sort().join(','))).size, cardCount);
   for (const card of set.cards) assert.equal(new Set(card.entries.map(e => e.targetKey)).size, 9);
   for (const code of [set.paperCode, set.longCode]) {
     const parsed = core.parseGameCode(code);
     assert.equal(parsed.fingerprint, set.fingerprint);
     assert.equal(JSON.stringify(parsed.cards), JSON.stringify(set.cards));
   }
+  return set;
+}
+for (const preset of presets) verifyPresetCards(preset, 60);
+
+const classWorkSet = verifyPresetCards(classWorkPreset, 96);
+const classWorkParams = classWorkSet.params;
+assert.equal(classWorkParams.smartLevel, 'standard');
+assert.equal(classWorkParams.smartFamily, 'ka2Mixed');
+const classWorkPayload = core.packCodeParams('smartArithmetic', classWorkParams);
+assert.equal(classWorkPayload.length, 4);
+assert.equal(core.unpackCodeParams('smartArithmetic', classWorkPayload).smartFamily, 'ka2Mixed');
+
+const classWorkTasks = core.buildSmartTasks(classWorkParams);
+const classWorkTargets = new Set(classWorkTasks.map(task => task.targetKey));
+const classWorkRenderTask = core.GAME_MODES.smartArithmetic.renderTask;
+assert.equal(classWorkTargets.size, 48);
+assert.equal(new Set(classWorkTasks.map(task => task.id)).size, classWorkTasks.length);
+assert.deepEqual(new Set(classWorkSet.cards.flatMap(card => Array.from(card.entries, entry => entry.targetKey))), classWorkTargets);
+
+for (const task of classWorkTasks) {
+  const expected = Number(task.targetKey);
+  const markup = renderToStaticMarkup(classWorkRenderTask(task));
+  const steps = task.strategy?.split(' = ') || [];
+  for (const step of steps) assert.equal(evaluate(step, 9999), expected, task.strategy);
+  if (task.subtype === 'wordProblem') {
+    assert.equal(task.kind, 'wordProblem');
+    assert(steps.length >= 2 && steps.at(-1) === task.targetKey, task.strategy);
+    const [context, question, ...extraLines] = task.label.split('\n');
+    assert(context && question?.endsWith('?') && !extraLines.length, task.label);
+    assert.deepEqual(task.label.match(/\d+/g).sort(), steps[0].match(/\d+/g).sort(), task.label);
+    for (const line of [context, question]) {
+      assert(markup.includes(renderToStaticMarkup(React.createElement(React.Fragment, null, line))), task.label);
+    }
+    assert(!markup.includes(task.strategy), task.label);
+    continue;
+  }
+
+  assert.equal(evaluate(task.label, task.kind === 'writtenArithmetic' ? 9999 : 1000), expected, task.label);
+  if (task.kind === 'writtenArithmetic') {
+    const operator = task.subtype === 'writtenAdd' ? '+' : '−';
+    assert.equal(task.label, task.operands.join(` ${operator} `));
+    assert(task.operands.length >= 2 && task.operands.length <= (operator === '+' ? 3 : 2), task.label);
+    assert([10, 100, 1000].some(power => {
+      const [left, right] = task.operands;
+      return operator === '+'
+        ? task.operands.reduce((sum, operand) => sum + operand % power, 0) >= power
+        : left % power < right % power;
+    }), task.label);
+    assert(markup.includes('data-testid="written-task"'), task.label);
+    assert(markup.includes(`aria-label="${task.label}"`), task.label);
+    assert.equal([...markup.matchAll(/>(\d+)<\/span>/g)].map(match => match[1]).join(' '), task.operands.join(' '));
+    continue;
+  }
+
+  assert.equal(markup, `<span data-testid="smart-task">${task.label}</span>`);
+  const [a, b, c] = task.label.match(/\d+/g).map(Number);
+  if (task.subtype === 'mentalAdd' || task.subtype === 'mentalSubtract') {
+    assert.equal(task.label, `${a} ${task.subtype === 'mentalAdd' ? '+' : '−'} ${b}`);
+  } else if (task.subtype === 'commute') {
+    assert.equal(task.label, `${a} + ${b} + ${c}`);
+    assert.equal((a + c) % 10, 0, task.label);
+    const unit = (a + c) % 100 === 0 ? 100 : 10;
+    assert.notEqual((a + b) % unit, 0, task.label);
+    assert.notEqual((b + c) % unit, 0, task.label);
+  } else if (task.subtype === 'associate') {
+    assert.equal(task.label, `${a} + (${b} + ${c})`);
+    assert.equal((a + b) % 10, 0, task.label);
+    assert.notEqual((b + c) % 10, 0, task.label);
+  } else {
+    assert.equal(task.subtype, 'brackets');
+    assert(task.label === `(${a} − ${b}) − ${c}` || task.label === `${a} − (${b} − ${c})`, task.label);
+    const otherLabel = task.label.startsWith('(') ? `${a} − (${b} − ${c})` : `(${a} − ${b}) − ${c}`;
+    const otherTask = classWorkTasks.find(candidate => candidate.label === otherLabel);
+    assert(otherTask && otherTask.targetKey !== task.targetKey, task.label);
+  }
+}
+
+const classWorkFamilies = ['mentalAdd', 'mentalSubtract', 'commute', 'associate', 'brackets', 'writtenAdd', 'writtenSubtract', 'wordProblem'];
+for (let seed = 0; seed < 24; seed++) {
+  const input = { mode: classWorkPreset.mode, params: classWorkParams, roundSeed: `KA2-${seed}` };
+  const queue = core.buildDrawQueue(input);
+  assert.equal(queue.length, 48);
+  assert.deepEqual(new Set(queue.map(task => task.targetKey)), classWorkTargets);
+  assert.equal(JSON.stringify(queue), JSON.stringify(core.buildDrawQueue(input)));
+  for (const family of classWorkFamilies) assert.equal(queue.filter(task => task.subtype === family).length, 6, family);
+  for (const task of queue) assert.equal(JSON.stringify(task.acceptedTargetKeys), JSON.stringify([task.targetKey]));
+  assert(queue.some(task => task.subtype === 'writtenAdd' && task.operands.length === 3));
+  const bracketTasks = queue.filter(task => task.subtype === 'brackets');
+  assert(bracketTasks.some(task => task.label.startsWith('(')));
+  assert(bracketTasks.some(task => task.label.includes('− (')));
 }
 
 // Fixed pre-extension codes: round-tripping newly generated codes alone would
@@ -151,4 +245,5 @@ for (const [id, code] of [
   assert.equal(core.parseGameCode(code).fingerprint, expected.fingerprint, id);
 }
 
-console.log(`OK: ${expressions} Aufgaben samt Rechenwegen, ${rounds} vollständige Runden, 8 Vorlagen mit je 60 verschiedenen Karten, 18 eindeutige Zahlenraum-Namen, kurze und lange Spielcodes; Aufgabenanzeige ohne Hinweise.`);
+console.log(`OK: ${expressions} Aufgaben samt Rechenwegen, ${rounds} vollständige Runden, 8 Vorlagen mit je 60 verschiedenen Karten, 21 eindeutige Zahlenraum-Namen, kurze und lange Spielcodes; Aufgabenanzeige ohne Hinweise.`);
+console.log(`OK: Klassenarbeitsvorlage mit 96 verschiedenen Karten, ${classWorkTasks.length} geprüften Aufgaben und 24 gemischten Runden mit je 48 Ziehungen; Aufgabenanzeige und Spielcodes geprüft.`);

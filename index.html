@@ -1208,6 +1208,9 @@ video {
 .fixed {
   position: fixed;
 }
+.col-span-2 {
+  grid-column: span 2 / span 2;
+}
 .mx-auto {
   margin-left: auto;
   margin-right: auto;
@@ -1254,6 +1257,9 @@ video {
 .grid {
   display: grid;
 }
+.inline-grid {
+  display: inline-grid;
+}
 .hidden {
   display: none;
 }
@@ -1262,6 +1268,9 @@ video {
 }
 .h-5 {
   height: 1.25rem;
+}
+.h-\[0\.25em\] {
+  height: 0.25em;
 }
 .h-full {
   height: 100%;
@@ -1329,6 +1338,9 @@ video {
 .grid-cols-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.grid-cols-\[auto_auto\] {
+  grid-template-columns: auto auto;
+}
 .flex-col {
   flex-direction: column;
 }
@@ -1364,6 +1376,9 @@ video {
 }
 .gap-5 {
   gap: 1.25rem;
+}
+.gap-x-\[0\.3em\] {
+  column-gap: 0.3em;
 }
 .space-y-1 > :not([hidden]) ~ :not([hidden]) {
   --tw-space-y-reverse: 0;
@@ -1438,6 +1453,9 @@ video {
 }
 .border-t {
   border-top-width: 1px;
+}
+.border-t-4 {
+  border-top-width: 4px;
 }
 .border-amber-100 {
   --tw-border-opacity: 1;
@@ -1732,6 +1750,9 @@ video {
 .text-center {
   text-align: center;
 }
+.text-right {
+  text-align: right;
+}
 .font-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
@@ -1798,6 +1819,10 @@ video {
 }
 .uppercase {
   text-transform: uppercase;
+}
+.tabular-nums {
+  --tw-numeric-spacing: tabular-nums;
+  font-variant-numeric: var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction);
 }
 .leading-none {
   line-height: 1;
@@ -2342,7 +2367,7 @@ video {
   <noscript>Mathe-Bingo benötigt eingeschaltetes JavaScript. Die fertige Datei funktioniert ohne Internet.</noscript>
   <div id="root"></div>
 
-  <script id="bingo-build-info" type="application/json">{"format":"MATHE-BINGO-STANDALONE","version":1,"authoringSHA256":"5b6cc8708ac232b6afff42b0be5e66d26932f8abff1738f204e96140a42ea5b6","jsxSHA256":"f592096b6b710d86daa7e3db3cf80a9e839c02df76ef26e45fb5ea8c6e939427","compiledSHA256":"05668d5011d723e476b070dbb8acf7a52d428c578f1596f9a2ad703a95f2ff9d","cssSHA256":"ab18d0f503e86836db065ef6bdb3c32a1cac44b355c09e9d9c64fb89f61ac7c0","lockSHA256":"c92d3ef3dcaa9da49c1562e22bc2141322b8e9f796fefaade129106825be9962","buildTools":{"@babel/core":"7.28.5","@babel/preset-react":"7.28.5","jspdf":"2.5.1","postcss":"8.5.6","react":"18.3.1","react-dom":"18.3.1","tailwindcss":"3.4.17"},"runtime":[{"name":"react","version":"18.3.1","sha256":"d949f1c3687aedadcedac85261865f29b17cd273997e7f6b2bfc53b2f9d4c4dd"},{"name":"react-dom","version":"18.3.1","sha256":"35f4f974f4b2bcd44da73963347f8952e341f83909e4498227d4e26b98f66f0d"},{"name":"jspdf","version":"2.5.1","sha256":"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875"}]}</script>
+  <script id="bingo-build-info" type="application/json">{"format":"MATHE-BINGO-STANDALONE","version":1,"authoringSHA256":"5bf1eac18f6878a41d34a221b382663c76a9170632dedcf6ec6ba9d685b7fb1c","jsxSHA256":"508215ad1ec8a1efa0921a5880024b3550bcb46a8d8214865e856d3c7a7ac922","compiledSHA256":"5ecf29dd2ee1cbf558a04b1928ea7dc50a2a3b7b20f066bf263a1f7c3a672ed0","cssSHA256":"5863cb755df77bedd4158f33f73933ac0bb02b811106440af2d432772592b21e","lockSHA256":"c92d3ef3dcaa9da49c1562e22bc2141322b8e9f796fefaade129106825be9962","buildTools":{"@babel/core":"7.28.5","@babel/preset-react":"7.28.5","jspdf":"2.5.1","postcss":"8.5.6","react":"18.3.1","react-dom":"18.3.1","tailwindcss":"3.4.17"},"runtime":[{"name":"react","version":"18.3.1","sha256":"d949f1c3687aedadcedac85261865f29b17cd273997e7f6b2bfc53b2f9d4c4dd"},{"name":"react-dom","version":"18.3.1","sha256":"35f4f974f4b2bcd44da73963347f8952e341f83909e4498227d4e26b98f66f0d"},{"name":"jspdf","version":"2.5.1","sha256":"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875"}]}</script>
   <script id="bingo-app">
 const {
   useEffect,
@@ -4420,8 +4445,152 @@ const SMART_POOL_CACHE = new Map();
 
 // Separate families keep the existing G4 pools, cards and paper codes stable.
 const SMART_LAW_FAMILIES = ['commute', 'associate', 'brackets'];
+const WRITTEN_FAMILIES = ['writtenAdd', 'writtenSubtract'];
+const KA2_FAMILIES = ['mentalAdd', 'mentalSubtract', ...SMART_LAW_FAMILIES, ...WRITTEN_FAMILIES, 'wordProblem'];
+function isWrittenFamily(family) {
+  return WRITTEN_FAMILIES.includes(family) || family === 'writtenMixed';
+}
 function smartQueueFamilies(family) {
-  return family === 'lawsMixed' ? SMART_LAW_FAMILIES : family === 'mixed' ? SMART_FAMILIES : [family];
+  if (family === 'ka2Mixed') return KA2_FAMILIES;
+  return family === 'writtenMixed' ? WRITTEN_FAMILIES : family === 'lawsMixed' ? SMART_LAW_FAMILIES : family === 'mixed' ? SMART_FAMILIES : [family];
+}
+function buildKa2Pool() {
+  const tasks = [],
+    assignment = new Map();
+  const add = (subtype, label, result, detail = {}) => {
+    if (assignment.has(result)) throw new Error('Zwei KA-2-Aufgaben haben dasselbe Ergebnis.');
+    assignment.set(result, subtype);
+    tasks.push({
+      id: `smart:ka2:${subtype}:${result}`,
+      subtype,
+      label,
+      targetKey: String(result),
+      targetLabel: String(result),
+      ...detail
+    });
+  };
+  for (const [a, b] of [[57, 26], [69, 24], [48, 37], [196, 38], [398, 57], [603, 48]]) {
+    add('mentalAdd', `${a} + ${b}`, a + b);
+  }
+  for (const [a, b] of [[84, 36], [91, 53], [76, 19], [503, 198], [714, 299], [801, 397]]) {
+    add('mentalSubtract', `${a} − ${b}`, a - b);
+  }
+  for (const [a, b, c] of [[28, 17, 72], [46, 23, 54], [67, 49, 33], [145, 63, 255], [328, 79, 172], [236, 84, 364]]) {
+    const result = a + b + c;
+    add('commute', `${a} + ${b} + ${c}`, result, {
+      strategy: `(${a} + ${c}) + ${b} = ${a + c} + ${b} = ${result}`
+    });
+  }
+  for (const [a, b, c] of [[42, 18, 27], [56, 14, 39], [72, 18, 46], [170, 130, 54], [240, 160, 73], [360, 140, 86]]) {
+    const result = a + b + c;
+    add('associate', `${a} + (${b} + ${c})`, result, {
+      strategy: `(${a} + ${b}) + ${c} = ${a + b} + ${c} = ${result}`
+    });
+  }
+  for (const [a, b, c] of [[87, 29, 11], [83, 32, 14], [95, 37, 13]]) {
+    add('brackets', `(${a} − ${b}) − ${c}`, a - b - c, {
+      strategy: `${a - b} − ${c} = ${a - b - c}`
+    });
+    add('brackets', `${a} − (${b} − ${c})`, a - (b - c), {
+      strategy: `${a} − ${b - c} = ${a - (b - c)}`
+    });
+  }
+  for (const operands of [[468, 297], [759, 684], [1426, 875], [1375, 698, 246], [2718, 567, 349], [3087, 746, 958]]) {
+    add('writtenAdd', operands.join(' + '), operands.reduce((sum, n) => sum + n, 0), {
+      kind: 'writtenArithmetic',
+      operands
+    });
+  }
+  for (const [a, b] of [[834, 276], [1623, 487], [3021, 746], [4020, 1587], [5006, 2389], [7002, 3786]]) {
+    add('writtenSubtract', `${a} − ${b}`, a - b, {
+      kind: 'writtenArithmetic',
+      operands: [a, b]
+    });
+  }
+  const wordProblems = [['Vormittags werden 137 Bücher ausgeliehen, nachmittags 79.\nWie viele Bücher werden insgesamt ausgeliehen?', [137, 79]], ['Zum Schulfest kommen vormittags 186 Gäste und nachmittags 127 Gäste.\nWie viele Gäste kommen insgesamt?', [186, 127]], ['In der Bücherei stehen 520 Bücher. 86 werden ausgeliehen und 43 zurückgegeben.\nWie viele Bücher stehen danach in der Bücherei?', [520, -86, 43]], ['Im Lager liegen 684 Hefte. 175 werden verteilt, 96 kommen dazu.\nWie viele Hefte sind danach im Lager?', [684, -175, 96]], ['Die Schule druckt 368 Eintrittskarten und verkauft davon 142.\nWie viele Karten sind noch übrig?', [368, -142]], ['Im Kopierraum liegen 750 Blätter. Für Arbeitsblätter werden 286 verbraucht.\nWie viele Blätter bleiben übrig?', [750, -286]]];
+  for (const [label, [start, ...changes]] of wordProblems) {
+    const result = changes.reduce((sum, n) => sum + n, start);
+    const expression = changes.reduce((line, n) => `${line} ${n < 0 ? '−' : '+'} ${Math.abs(n)}`, String(start));
+    add('wordProblem', label, result, {
+      kind: 'wordProblem',
+      strategy: `${expression} = ${result}`
+    });
+  }
+  return {
+    tasks,
+    targets: [...assignment.keys()].sort((a, b) => a - b),
+    assignment
+  };
+}
+function buildWrittenPool(level, family) {
+  const limit = level === 'standard' ? 1000 : 100,
+    minOperand = limit / 10;
+  const count = level === 'standard' ? 48 : 36;
+  const lo = family === 'writtenAdd' ? 2 * minOperand : 0;
+  const hi = family === 'writtenSubtract' ? limit - minOperand : limit;
+  // A small integer offset avoids repeating only a few final digits.
+  const targets = Array.from({
+    length: count
+  }, (_, i) => lo + Math.round((hi - lo) * i / (count - 1)) + (i === 0 || i === count - 1 ? 0 : [0, 1, 0, -1][i % 4]));
+  const families = smartQueueFamilies(family),
+    tasks = [],
+    assignment = new Map();
+  const counts = new Map(families.map(f => [f, 0]));
+  const eligible = result => families.filter(f => f === 'writtenAdd' ? result >= 2 * minOperand : result <= limit - minOperand);
+  // Assign forced endpoints first, then balance the two operations exactly.
+  for (const result of [...targets].sort((a, b) => eligible(a).length - eligible(b).length || a - b)) {
+    const subtype = eligible(result).sort((a, b) => counts.get(a) - counts.get(b))[0];
+    assignment.set(result, subtype);
+    counts.set(subtype, counts.get(subtype) + 1);
+  }
+  for (const result of targets) for (const subtype of eligible(result)) {
+    const groups = new Map();
+    const maxRight = subtype === 'writtenAdd' ? result - minOperand : Math.min(limit - result, limit - 1);
+    for (let right = minOperand; right <= maxRight; right++) {
+      const left = subtype === 'writtenAdd' ? result - right : result + right;
+      // Group by the number of carries/borrows, including chains through zero.
+      let a = left,
+        b = right,
+        transfer = 0,
+        regroups = 0;
+      while (a || b) {
+        const digit = subtype === 'writtenAdd' ? a % 10 + b % 10 + transfer : a % 10 - b % 10 - transfer;
+        transfer = subtype === 'writtenAdd' ? Number(digit >= 10) : Number(digit < 0);
+        regroups += transfer;
+        a = Math.floor(a / 10);
+        b = Math.floor(b / 10);
+      }
+      if (!groups.has(regroups)) groups.set(regroups, []);
+      const label = `${left} ${subtype === 'writtenAdd' ? '+' : '−'} ${right}`;
+      groups.get(regroups).push({
+        id: `smart:${subtype}:${label}`,
+        kind: 'writtenArithmetic',
+        left,
+        right,
+        subtype,
+        label,
+        targetKey: String(result),
+        targetLabel: String(result)
+      });
+    }
+    // Spread operand sizes and retain tasks with and without regrouping.
+    const selected = [],
+      seen = new Set();
+    for (let i = 0; i < 8 && selected.length < 8; i++) for (const group of groups.values()) {
+      const task = group[Math.round((group.length - 1) * i / 7)];
+      if (task && !seen.has(task.id) && selected.length < 8) {
+        selected.push(task);
+        seen.add(task.id);
+      }
+    }
+    if (!selected.length) throw new Error('Für diesen Ergebniswert fehlt eine schriftliche Rechenaufgabe.');
+    tasks.push(...selected);
+  }
+  return {
+    tasks,
+    targets,
+    assignment
+  };
 }
 function buildSmartLawPool(level, family) {
   const unit = level === 'standard' ? 100 : 10,
@@ -4650,9 +4819,19 @@ function smartFamilyAssignment(targets, level) {
 function buildSmartPool(params) {
   const level = params.smartLevel || 'easy',
     family = params.smartFamily || 'mixed';
-  if (!['easy', 'standard'].includes(level) || !['mixed', ...SMART_FAMILIES, ...SMART_LAW_FAMILIES, 'lawsMixed'].includes(family)) throw new Error('Unbekannte Stufe oder Strategiefamilie für Schlau rechnen.');
+  if (!['easy', 'standard'].includes(level) || !['mixed', ...SMART_FAMILIES, ...SMART_LAW_FAMILIES, 'lawsMixed', ...WRITTEN_FAMILIES, 'writtenMixed', 'ka2Mixed'].includes(family)) throw new Error('Unbekannte Stufe oder Aufgabenfamilie für Klasse 5.');
   const key = `${level}:${family}`;
   if (SMART_POOL_CACHE.has(key)) return SMART_POOL_CACHE.get(key);
+  if (family === 'ka2Mixed') {
+    const pool = buildKa2Pool();
+    SMART_POOL_CACHE.set(key, pool);
+    return pool;
+  }
+  if (isWrittenFamily(family)) {
+    const pool = buildWrittenPool(level, family);
+    SMART_POOL_CACHE.set(key, pool);
+    return pool;
+  }
   if (SMART_LAW_FAMILIES.includes(family) || family === 'lawsMixed') {
     const pool = buildSmartLawPool(level, family);
     SMART_POOL_CACHE.set(key, pool);
@@ -4708,18 +4887,56 @@ function buildSmartQueue(params, roundSeed) {
   }
   return queue;
 }
+function renderSmartTask(task) {
+  const {
+    createElement,
+    Fragment
+  } = React;
+  if (task.kind === 'wordProblem') {
+    return createElement('span', {
+      'data-testid': 'word-task',
+      className: 'inline-block max-w-full whitespace-pre-line',
+      style: {
+        fontSize: '0.48em',
+        lineHeight: 1.3,
+        maxWidth: '32em'
+      }
+    }, task.label);
+  }
+  if (task.kind === 'writtenArithmetic') {
+    const operands = task.operands || [task.left, task.right];
+    const operator = task.subtype === 'writtenAdd' ? '+' : '−';
+    const rows = operands.map((operand, index) => createElement(Fragment, {
+      key: index
+    }, createElement('span', {
+      'aria-hidden': true
+    }, index === operands.length - 1 ? operator : ''), createElement('span', {
+      'aria-hidden': true
+    }, operand)));
+    return createElement('span', {
+      'data-testid': 'written-task',
+      role: 'img',
+      'aria-label': task.label,
+      className: 'inline-grid grid-cols-[auto_auto] gap-x-[0.3em] text-right font-mono tabular-nums leading-tight'
+    }, rows, createElement('span', {
+      'aria-hidden': true,
+      className: 'col-span-2 border-t-4 border-current h-[0.25em]'
+    }));
+  }
+  return createElement('span', {
+    'data-testid': 'smart-task'
+  }, task.label);
+}
 const GAME_MODES = {
   smartArithmetic: {
-    label: 'Schlau rechnen · Klasse 5',
-    description: 'Günstige Zahlbeziehungen im Kopf nutzen, ohne Taschenrechner. Verschiedene richtige Rechenwege sind möglich.',
+    label: 'Schlau und schriftlich rechnen · Klasse 5',
+    description: 'Kopfrechenstrategien oder schriftliche Addition und Subtraktion üben, ohne Taschenrechner.',
     taskName: 'Rechne geschickt im Kopf.',
     usesDice: false,
     buildTaskPool: buildSmartTasks,
     buildCardPool: buildSmartCards,
     prepareTask: task => task,
-    renderTask: task => /*#__PURE__*/React.createElement("span", {
-      "data-testid": "smart-task"
-    }, task.label)
+    renderTask: renderSmartTask
   },
   multiplication: {
     label: 'Multiplikation',
@@ -4945,7 +5162,7 @@ function normalizeParams(raw) {
     pythagorasMaxSide: clampNumber(raw.pythagorasMaxSide, 5, 40, 20),
     pythagorasTaskType: raw.pythagorasTaskType || 'mixed',
     pythagorasLabels: raw.pythagorasLabels || 'abc',
-    smartLevel: raw.smartLevel || 'easy',
+    smartLevel: raw.smartFamily === 'ka2Mixed' ? 'standard' : raw.smartLevel || 'easy',
     smartFamily: raw.smartFamily || 'mixed'
   };
 }
@@ -5057,7 +5274,7 @@ const MODE_CODE = {
 const CODE_MODE = Object.fromEntries(Object.entries(MODE_CODE).map(([key, value]) => [value, key]));
 const CODE_VALUE_OPTIONS = {
   smartLevel: ['easy', 'standard'],
-  smartFamily: ['mixed', 'combine', 'addNear', 'subtractNear', 'bundle', 'commute', 'associate', 'brackets', 'lawsMixed'],
+  smartFamily: ['mixed', 'combine', 'addNear', 'subtractNear', 'bundle', 'commute', 'associate', 'brackets', 'lawsMixed', 'writtenAdd', 'writtenSubtract', 'writtenMixed', 'ka2Mixed'],
   scaleMode: ['k1only', 'random', 'product'],
   fractionTaskType: ['reduce', 'expand', 'mixed'],
   fractionShape: ['any', 'proper', 'improper'],
@@ -5901,7 +6118,7 @@ function codeFieldBits(field) {
 }
 
 // G4 used three bits for smartFamily. Preserve every old free-set code;
-// only lawsMixed needs the longer (four-character) parameter payload.
+// Families added after the first eight use the four-character payload.
 function codeSchemaForPayload(mode, extended = false) {
   const schema = CODE_SCHEMA[mode];
   return mode === 'smartArithmetic' && !extended ? schema.map(field => field.key === 'smartFamily' ? {
@@ -5913,7 +6130,7 @@ function packCodeParams(mode, params) {
   const projected = projectParams(mode, params);
   let packed = 0n,
     bits = 0;
-  for (const field of codeSchemaForPayload(mode, params.smartFamily === 'lawsMixed')) {
+  for (const field of codeSchemaForPayload(mode, CODE_VALUE_OPTIONS.smartFamily.indexOf(params.smartFamily) >= 8)) {
     const value = projected[field.key];
     const raw = field.bool ? value ? 1 : 0 : field.options ? field.options.indexOf(value) : value - field.min;
     if (!Number.isSafeInteger(raw) || raw < 0 || field.options && raw >= field.options.length || !field.options && !field.bool && value > field.max) throw new Error(`Ungültige Einstellung: ${field.key}`);
@@ -6930,6 +7147,18 @@ const PAPER_MANIFEST_G4 = [{
 }, {
   id: 'smart-18',
   fingerprint: '66a172984e1eba3193fde447'
+}, {
+  id: 'smart-19',
+  fingerprint: '5db770db533e169d365fc7c9'
+}, {
+  id: 'smart-20',
+  fingerprint: '82f65e5a591553401bed3047'
+}, {
+  id: 'smart-21',
+  fingerprint: '5b3329924db2265441547508'
+}, {
+  id: 'smart-22',
+  fingerprint: 'e1d734676f4948f6aedda74c'
 }];
 function encodePaperCode(slot) {
   if (!Number.isSafeInteger(slot) || slot < 0 || slot >= PAPER_MANIFEST_G4.length) throw new Error('Unbekannte Papiervorlage.');
@@ -8797,6 +9026,50 @@ const EZ_PRESETS = [{
     smartLevel: 'standard',
     smartFamily: 'lawsMixed'
   }
+}, {
+  id: 'smart-19',
+  label: 'Klasse 5 · bis 1000: Schriftliche Addition · 3×3 · 60 Karten',
+  mode: 'smartArithmetic',
+  cardSeed: 'EZ-SCHRIFTLICH-01',
+  params: {
+    grid: 3,
+    cards: 60,
+    smartLevel: 'standard',
+    smartFamily: 'writtenAdd'
+  }
+}, {
+  id: 'smart-20',
+  label: 'Klasse 5 · bis 1000: Schriftliche Subtraktion · 3×3 · 60 Karten',
+  mode: 'smartArithmetic',
+  cardSeed: 'EZ-SCHRIFTLICH-02',
+  params: {
+    grid: 3,
+    cards: 60,
+    smartLevel: 'standard',
+    smartFamily: 'writtenSubtract'
+  }
+}, {
+  id: 'smart-21',
+  label: 'Klasse 5 · bis 1000: Schriftliche Addition und Subtraktion gemischt · 3×3 · 60 Karten',
+  mode: 'smartArithmetic',
+  cardSeed: 'EZ-SCHRIFTLICH-03',
+  params: {
+    grid: 3,
+    cards: 60,
+    smartLevel: 'standard',
+    smartFamily: 'writtenMixed'
+  }
+}, {
+  id: 'smart-22',
+  label: 'Klasse 5 · KA 2: Addition und Subtraktion gemischt · 3×3 · 96 Karten',
+  mode: 'smartArithmetic',
+  cardSeed: 'EZ-KLASSE5-KA2',
+  params: {
+    grid: 3,
+    cards: 96,
+    smartLevel: 'standard',
+    smartFamily: 'ka2Mixed'
+  }
 }];
 function getPresetById(id) {
   return EZ_PRESETS.find(preset => preset.id === id) || EZ_PRESETS[0];
@@ -8813,7 +9086,7 @@ function poolRepairHint(mode, params, available, cells) {
 }
 function validatePools(mode, params) {
   const modeDef = GAME_MODES[mode];
-  if (mode === 'smartArithmetic' && params.grid > 5) throw new Error('Für Schlau rechnen bitte ein Raster von 2×2 bis 5×5 wählen. Der bisherige Satz bleibt erhalten.');
+  if (mode === 'smartArithmetic' && params.grid > 5) throw new Error('Für Klasse 5 bitte ein Raster von 2×2 bis 5×5 wählen. Der bisherige Satz bleibt erhalten.');
   const diagramCards = mode === 'geometry2d' && params.geometryTaskType === 'formulaToFigure' || mode === 'linearFunctions' && params.linearFunctionTaskType === 'formulaToGraph' || mode === 'vertexForm' && params.vertexTaskType === 'formulaToGraph';
   if (diagramCards && params.grid > 3) throw new Error('Für lesbare Graphen- und Figurenkarten bitte höchstens ein 3×3-Raster wählen. Der bisherige Satz bleibt erhalten.');
   if (mode === 'linearEquations' && params.eqType === 'negative' && !params.eqAllowNegativeNumbers && (!params.eqAllowNegative || Math.min(params.eqMin, params.eqMax) >= 0)) {
@@ -9974,6 +10247,21 @@ function App() {
   const activeMode = activeCardSet?.mode || gameMode;
   const activeParams = activeCardSet?.params || params;
   const activeModeDef = GAME_MODES[activeMode];
+  const currentDraw = history[0] || null;
+  const activeWritten = activeMode === 'smartArithmetic' && isWrittenFamily(activeParams.smartFamily);
+  let activeTaskName = activeModeDef.taskName;
+  if (activeMode === 'smartArithmetic') {
+    if (activeWritten || currentDraw?.kind === 'writtenArithmetic') {
+      activeTaskName = 'Rechne schriftlich.';
+    } else if (activeParams.smartFamily === 'ka2Mixed') {
+      activeTaskName = {
+        wordProblem: 'Löse die Sachaufgabe.',
+        commute: 'Rechne vorteilhaft.',
+        associate: 'Rechne vorteilhaft.',
+        brackets: 'Berechne den Term.'
+      }[currentDraw?.subtype] || 'Rechne im Kopf.';
+    }
+  }
   const activePreset = activeCardSet && findMatchingPreset(activeCardSet.mode, activeCardSet.params, activeCardSet.cardSeed);
   const activeSetLabel = activePreset?.label || `${activeModeDef.label} · ${cards.length} Karten · ${activeParams.grid}×${activeParams.grid}`;
   const poolInfo = useMemo(() => {
@@ -9989,7 +10277,6 @@ function App() {
       };
     }
   }, [gameMode, params]);
-  const currentDraw = history[0] || null;
   const roundPoolInfo = useMemo(() => {
     if (!activeCardSet) return poolInfo;
     return validatePools(activeCardSet.mode, activeCardSet.params).stats;
@@ -10887,7 +11174,7 @@ function App() {
     className: "md:col-span-full rounded-2xl bg-teal-50 p-4 border border-teal-100"
   }, /*#__PURE__*/React.createElement("div", {
     className: "grid gap-4 md:grid-cols-2"
-  }, /*#__PURE__*/React.createElement("label", null, /*#__PURE__*/React.createElement("span", {
+  }, smartFamily !== 'ka2Mixed' && /*#__PURE__*/React.createElement("label", null, /*#__PURE__*/React.createElement("span", {
     className: "mb-2 block text-sm font-semibold text-slate-600"
   }, "Zahlenraum"), /*#__PURE__*/React.createElement("select", {
     value: smartLevel,
@@ -10899,7 +11186,7 @@ function App() {
     value: "standard"
   }, "Zahlenraum bis 1000"))), /*#__PURE__*/React.createElement("label", null, /*#__PURE__*/React.createElement("span", {
     className: "mb-2 block text-sm font-semibold text-slate-600"
-  }, "Strategiefamilie"), /*#__PURE__*/React.createElement("select", {
+  }, "Aufgabenfamilie"), /*#__PURE__*/React.createElement("select", {
     value: smartFamily,
     onChange: e => setSmartFamily(e.target.value),
     className: "w-full rounded-2xl border border-slate-300 bg-white px-4 py-3"
@@ -10921,11 +11208,23 @@ function App() {
     value: "brackets"
   }, "Klammern zuerst \xB7 Subtraktion"), /*#__PURE__*/React.createElement("option", {
     value: "lawsMixed"
-  }, "Rechengesetze und Klammern gemischt")))), smartFamily === 'combine' && /*#__PURE__*/React.createElement("p", {
+  }, "Rechengesetze und Klammern gemischt"), /*#__PURE__*/React.createElement("option", {
+    value: "writtenAdd"
+  }, "Schriftliche Addition"), /*#__PURE__*/React.createElement("option", {
+    value: "writtenSubtract"
+  }, "Schriftliche Subtraktion"), /*#__PURE__*/React.createElement("option", {
+    value: "writtenMixed"
+  }, "Schriftliche Addition und Subtraktion gemischt"), /*#__PURE__*/React.createElement("option", {
+    value: "ka2Mixed"
+  }, "KA 2 \xB7 Addition und Subtraktion gemischt")))), smartFamily === 'combine' && /*#__PURE__*/React.createElement("p", {
     className: "mt-3 text-sm font-semibold text-teal-900"
-  }, "Nur Addition mit ", smartLevel === 'standard' ? 'drei oder vier' : 'drei', " Summanden. Schwerpunkt: Summanden geschickt vertauschen (Kommutativgesetz) und zusammenfassen."), /*#__PURE__*/React.createElement("p", {
+  }, "Nur Addition mit ", smartLevel === 'standard' ? 'drei oder vier' : 'drei', " Summanden. Schwerpunkt: Summanden geschickt vertauschen (Kommutativgesetz) und zusammenfassen."), smartFamily === 'ka2Mixed' ? /*#__PURE__*/React.createElement("p", {
     className: "mt-3 text-sm text-slate-600"
-  }, "Rechne geschickt im Kopf. Ohne Taschenrechner. G\xFCnstige Zahlbeziehungen suchen und in der Besprechung erkl\xE4ren; andere richtige Wege sind m\xF6glich. Der gew\xE4hlte Pool enth\xE4lt ", smartLevel === 'standard' && ![...SMART_LAW_FAMILIES, 'lawsMixed'].includes(smartFamily) ? 48 : 36, " Ergebniswerte. Raster 2\xD72 bis 5\xD75. Richtiges Markieren allein zeigt noch keine begr\xFCndete Strategiewahl."));
+  }, "Kopfrechnen, Rechengesetze, Klammeraufgaben, Sachaufgaben und schriftliches Rechnen mit bis zu vierstelligen Zahlen. Rechenwege ins Heft schreiben und das Ergebnis auf der Karte markieren. Der Pool enth\xE4lt ", poolInfo.uniqueTargets, " Ergebniswerte.") : isWrittenFamily(smartFamily) ? /*#__PURE__*/React.createElement("p", {
+    className: "mt-3 text-sm text-slate-600"
+  }, "Rechne schriftlich im Heft. Schreibe die Zahlen stellenrichtig untereinander und markiere das Ergebnis auf deiner Karte. Ohne Taschenrechner. Aufgaben mit und ohne \xDCbertrag bzw. Entb\xFCndeln; bei gemischten Runden gleich viele Additionen und Subtraktionen. Der Pool enth\xE4lt ", poolInfo.uniqueTargets, " Ergebniswerte. Raster 2\xD72 bis 5\xD75.") : /*#__PURE__*/React.createElement("p", {
+    className: "mt-3 text-sm text-slate-600"
+  }, "Rechne geschickt im Kopf. Ohne Taschenrechner. G\xFCnstige Zahlbeziehungen suchen und in der Besprechung erkl\xE4ren; andere richtige Wege sind m\xF6glich. Der gew\xE4hlte Pool enth\xE4lt ", poolInfo.uniqueTargets, " Ergebniswerte. Raster 2\xD72 bis 5\xD75. Richtiges Markieren allein zeigt noch keine begr\xFCndete Strategiewahl."));
   const FractionSettings = () => /*#__PURE__*/React.createElement("div", {
     className: "md:col-span-full rounded-2xl bg-indigo-50/50 p-4 border border-indigo-100"
   }, /*#__PURE__*/React.createElement("div", {
@@ -11962,11 +12261,11 @@ function App() {
     className: "animate-result-flip w-full"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-xs uppercase tracking-[0.25em] text-indigo-100"
-  }, activeModeDef.taskName), /*#__PURE__*/React.createElement("div", {
+  }, activeTaskName), /*#__PURE__*/React.createElement("div", {
     className: `mt-4 text-[clamp(2.1rem,7vw,5rem)] font-black leading-tight ${activeModeDef.usesDice ? 'break-words' : 'task-expression task-expression-scroll'}`
   }, activeModeDef.renderTask(currentDraw, activeParams)), showLastSolution && previousDraw && /*#__PURE__*/React.createElement("div", {
     className: "mt-4 inline-flex max-w-full rounded-2xl bg-white/15 px-4 py-2 text-lg font-black text-white shadow-sm"
-  }, "L\xF6sung vorherige Aufgabe: ", previousSolution), showLastSolution && previousDraw && activeMode === 'smartArithmetic' && /*#__PURE__*/React.createElement("div", {
+  }, "L\xF6sung vorherige Aufgabe: ", previousSolution), showLastSolution && previousDraw && activeMode === 'smartArithmetic' && previousDraw.strategy && /*#__PURE__*/React.createElement("div", {
     "data-testid": "previous-strategy",
     "data-task-id": previousDraw.id,
     className: "mx-auto mt-3 max-w-3xl text-base font-semibold leading-relaxed"
@@ -12185,7 +12484,7 @@ function App() {
     checked: showLastSolution,
     onChange: e => setShowLastSolution(e.target.checked),
     className: "h-5 w-5"
-  }), activeMode === 'smartArithmetic' ? 'Vorherige Lösungen und Rechenweg anzeigen' : 'Vorherige Lösungen anzeigen'), /*#__PURE__*/React.createElement("p", null, "Freigegeben wird ausschlie\xDFlich die vorherige Aufgabe. Die aktuelle Aufgabe bleibt ohne Ergebnis."))), /*#__PURE__*/React.createElement("details", {
+  }), activeMode === 'smartArithmetic' && !activeWritten ? 'Vorherige Lösungen und Rechenweg anzeigen' : 'Vorherige Lösungen anzeigen'), /*#__PURE__*/React.createElement("p", null, "Freigegeben wird ausschlie\xDFlich die vorherige Aufgabe. Die aktuelle Aufgabe bleibt ohne Ergebnis."))), /*#__PURE__*/React.createElement("details", {
     className: "s6-disclosure"
   }, /*#__PURE__*/React.createElement("summary", null, "Rechnerische Bingo-Kandidaten (", bingoState.bingoRows.length, ")"), /*#__PURE__*/React.createElement("div", {
     className: "p-2"
@@ -12322,12 +12621,12 @@ function App() {
     className: "fs-task"
   }, /*#__PURE__*/React.createElement("div", {
     className: "text-white/70 text-sm md:text-base font-bold uppercase tracking-[0.22em]"
-  }, currentDraw ? activeModeDef.taskName : roundStarted ? 'Bereit?' : 'Runde nicht gestartet'), /*#__PURE__*/React.createElement("div", {
+  }, currentDraw ? activeTaskName : roundStarted ? 'Bereit?' : 'Runde nicht gestartet'), /*#__PURE__*/React.createElement("div", {
     key: `fs-task-${rollKey}`,
     className: `fs-task-text mt-4 font-black animate-result-flip ${activeModeDef.usesDice ? '' : 'task-expression'}`
   }, currentDraw ? activeModeDef.renderTask(currentDraw, activeParams) : roundStarted ? 'Erste Ziehung' : 'Runde starten'), showLastSolution && previousDraw && /*#__PURE__*/React.createElement("div", {
     className: "mt-4 inline-flex max-w-full rounded-2xl bg-white/15 px-5 py-3 text-[clamp(1.1rem,3vw,2rem)] font-black text-white"
-  }, "L\xF6sung vorherige Aufgabe: ", previousSolution), showLastSolution && previousDraw && activeMode === 'smartArithmetic' && /*#__PURE__*/React.createElement("div", {
+  }, "L\xF6sung vorherige Aufgabe: ", previousSolution), showLastSolution && previousDraw && activeMode === 'smartArithmetic' && previousDraw.strategy && /*#__PURE__*/React.createElement("div", {
     "data-testid": "previous-strategy",
     "data-task-id": previousDraw.id,
     className: "mx-auto mt-3 max-w-5xl text-[clamp(0.9rem,1.6vw,1.6rem)] font-semibold leading-relaxed"
