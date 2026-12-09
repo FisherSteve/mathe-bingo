@@ -2,6 +2,7 @@
 // Check mathematical values independently of the generator, plus the actual renderer.
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const babel = require('@babel/core'), React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const root = path.resolve(__dirname, '..');
@@ -146,6 +147,16 @@ function verifyPresetCards(preset, cardCount) {
 for (const preset of presets) verifyPresetCards(preset, 60);
 
 const classWorkSet = verifyPresetCards(classWorkPreset, 96);
+const originalPaperCode = 'B455-TXSG-GF6J';
+const originalLongCode = 'MB3.G4.F.S.2LZW.APF4-ULUE-A7BP-8KBP-7P7N-4EJ.W9DM-ATVH-B76H-FDQX-NX82.VC56-5J2';
+const originalCardsHash = 'c642dbfee7346df5c33cb8299fb7b1738e5790c26f575b1c15f400dc77f2b5df';
+assert.equal(classWorkSet.paperCode, originalPaperCode);
+assert.equal(classWorkSet.longCode, originalLongCode);
+assert.equal(classWorkSet.fingerprint, 'e1d734676f4948f6aedda74c');
+for (const code of [originalPaperCode, originalLongCode]) {
+  const { cards } = core.parseGameCode(code);
+  assert.equal(createHash('sha256').update(JSON.stringify(cards)).digest('hex'), originalCardsHash);
+}
 const classWorkParams = classWorkSet.params;
 assert.equal(classWorkParams.smartLevel, 'standard');
 assert.equal(classWorkParams.smartFamily, 'ka2Mixed');
@@ -155,29 +166,43 @@ assert.equal(core.unpackCodeParams('smartArithmetic', classWorkPayload).smartFam
 
 const classWorkTasks = core.buildSmartTasks(classWorkParams);
 const classWorkTargets = new Set(classWorkTasks.map(task => task.targetKey));
+const classWorkTaskIds = new Set(classWorkTasks.map(task => task.id));
 const classWorkRenderTask = core.GAME_MODES.smartArithmetic.renderTask;
-assert.equal(classWorkTargets.size, 48);
-assert.equal(new Set(classWorkTasks.map(task => task.id)).size, classWorkTasks.length);
+const originalTargets = [
+  37, 38, 45, 47, 48, 57, 65, 69, 71, 83, 85, 87, 93, 109, 117, 123, 136, 149,
+  216, 226, 234, 305, 313, 354, 404, 415, 455, 463, 464, 473, 477, 558, 579, 586,
+  605, 651, 684, 765, 1136, 1443, 2275, 2301, 2319, 2433, 2617, 3216, 3634, 4791
+];
+const classWorkFamilyCounts = {
+  mentalAdd: 7, mentalSubtract: 7, commute: 7, associate: 7, brackets: 6, writtenAdd: 7, writtenSubtract: 7
+};
+assert.deepEqual([...classWorkTargets].map(Number).sort((a, b) => a - b), originalTargets);
+assert.equal(classWorkTasks.length, 384);
+assert.equal(classWorkTaskIds.size, classWorkTasks.length);
 assert.deepEqual(new Set(classWorkSet.cards.flatMap(card => Array.from(card.entries, entry => entry.targetKey))), classWorkTargets);
+assert.deepEqual(new Set(classWorkTasks.map(task => task.subtype)), new Set(Object.keys(classWorkFamilyCounts)));
+assert(classWorkTasks.some(task => task.subtype === 'writtenAdd' && task.operands.length === 2));
+assert(classWorkTasks.some(task => task.subtype === 'writtenAdd' && task.operands.length === 3));
+
+for (const target of classWorkTargets) {
+  const variants = classWorkTasks.filter(task => task.targetKey === target);
+  assert.equal(variants.length, 8, target);
+  const distinctExpressions = new Set(variants.map(({ label }) => {
+    if (label.includes('−')) return label;
+    return label.match(/\d+/g).map(Number).sort((a, b) => a - b).join('+');
+  }));
+  assert.equal(distinctExpressions.size, variants.length, target);
+  if (variants.every(task => task.subtype === 'brackets')) {
+    assert.equal(variants.filter(task => task.label.startsWith('(')).length, 4, target);
+    assert.equal(variants.filter(task => task.label.includes('− (')).length, 4, target);
+  }
+}
 
 for (const task of classWorkTasks) {
   const expected = Number(task.targetKey);
   const markup = renderToStaticMarkup(classWorkRenderTask(task));
   const steps = task.strategy?.split(' = ') || [];
   for (const step of steps) assert.equal(evaluate(step, 9999), expected, task.strategy);
-  if (task.subtype === 'wordProblem') {
-    assert.equal(task.kind, 'wordProblem');
-    assert(steps.length >= 2 && steps.at(-1) === task.targetKey, task.strategy);
-    const [context, question, ...extraLines] = task.label.split('\n');
-    assert(context && question?.endsWith('?') && !extraLines.length, task.label);
-    assert.deepEqual(task.label.match(/\d+/g).sort(), steps[0].match(/\d+/g).sort(), task.label);
-    for (const line of [context, question]) {
-      assert(markup.includes(renderToStaticMarkup(React.createElement(React.Fragment, null, line))), task.label);
-    }
-    assert(!markup.includes(task.strategy), task.label);
-    continue;
-  }
-
   assert.equal(evaluate(task.label, task.kind === 'writtenArithmetic' ? 9999 : 1000), expected, task.label);
   if (task.kind === 'writtenArithmetic') {
     const operator = task.subtype === 'writtenAdd' ? '+' : '−';
@@ -212,25 +237,30 @@ for (const task of classWorkTasks) {
   } else {
     assert.equal(task.subtype, 'brackets');
     assert(task.label === `(${a} − ${b}) − ${c}` || task.label === `${a} − (${b} − ${c})`, task.label);
-    const otherLabel = task.label.startsWith('(') ? `${a} − (${b} − ${c})` : `(${a} − ${b}) − ${c}`;
-    const otherTask = classWorkTasks.find(candidate => candidate.label === otherLabel);
-    assert(otherTask && otherTask.targetKey !== task.targetKey, task.label);
+    if (task.label.includes('− (')) {
+      assert.notEqual(evaluate(task.label.replace(/[()]/g, ''), 1000, false), expected, task.label);
+    }
   }
 }
 
-const classWorkFamilies = ['mentalAdd', 'mentalSubtract', 'commute', 'associate', 'brackets', 'writtenAdd', 'writtenSubtract', 'wordProblem'];
+const drawnVariants = new Map([...classWorkTargets].map(target => [target, new Set()]));
 for (let seed = 0; seed < 24; seed++) {
   const input = { mode: classWorkPreset.mode, params: classWorkParams, roundSeed: `KA2-${seed}` };
   const queue = core.buildDrawQueue(input);
   assert.equal(queue.length, 48);
   assert.deepEqual(new Set(queue.map(task => task.targetKey)), classWorkTargets);
   assert.equal(JSON.stringify(queue), JSON.stringify(core.buildDrawQueue(input)));
-  for (const family of classWorkFamilies) assert.equal(queue.filter(task => task.subtype === family).length, 6, family);
-  for (const task of queue) assert.equal(JSON.stringify(task.acceptedTargetKeys), JSON.stringify([task.targetKey]));
-  assert(queue.some(task => task.subtype === 'writtenAdd' && task.operands.length === 3));
-  const bracketTasks = queue.filter(task => task.subtype === 'brackets');
-  assert(bracketTasks.some(task => task.label.startsWith('(')));
-  assert(bracketTasks.some(task => task.label.includes('− (')));
+  for (const [family, count] of Object.entries(classWorkFamilyCounts)) {
+    assert.equal(queue.filter(task => task.subtype === family).length, count, family);
+  }
+  for (const task of queue) {
+    assert.equal(JSON.stringify(task.acceptedTargetKeys), JSON.stringify([task.targetKey]));
+    assert(classWorkTaskIds.has(task.id), task.id);
+    drawnVariants.get(task.targetKey).add(task.id);
+  }
+}
+for (const [target, drawn] of drawnVariants) {
+  assert(drawn.size > 1, `Different seeds should select multiple variants for ${target}.`);
 }
 
 // Fixed pre-extension codes: round-tripping newly generated codes alone would

@@ -2367,7 +2367,7 @@ video {
   <noscript>Mathe-Bingo benötigt eingeschaltetes JavaScript. Die fertige Datei funktioniert ohne Internet.</noscript>
   <div id="root"></div>
 
-  <script id="bingo-build-info" type="application/json">{"format":"MATHE-BINGO-STANDALONE","version":1,"authoringSHA256":"5bf1eac18f6878a41d34a221b382663c76a9170632dedcf6ec6ba9d685b7fb1c","jsxSHA256":"508215ad1ec8a1efa0921a5880024b3550bcb46a8d8214865e856d3c7a7ac922","compiledSHA256":"5ecf29dd2ee1cbf558a04b1928ea7dc50a2a3b7b20f066bf263a1f7c3a672ed0","cssSHA256":"5863cb755df77bedd4158f33f73933ac0bb02b811106440af2d432772592b21e","lockSHA256":"c92d3ef3dcaa9da49c1562e22bc2141322b8e9f796fefaade129106825be9962","buildTools":{"@babel/core":"7.28.5","@babel/preset-react":"7.28.5","jspdf":"2.5.1","postcss":"8.5.6","react":"18.3.1","react-dom":"18.3.1","tailwindcss":"3.4.17"},"runtime":[{"name":"react","version":"18.3.1","sha256":"d949f1c3687aedadcedac85261865f29b17cd273997e7f6b2bfc53b2f9d4c4dd"},{"name":"react-dom","version":"18.3.1","sha256":"35f4f974f4b2bcd44da73963347f8952e341f83909e4498227d4e26b98f66f0d"},{"name":"jspdf","version":"2.5.1","sha256":"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875"}]}</script>
+  <script id="bingo-build-info" type="application/json">{"format":"MATHE-BINGO-STANDALONE","version":1,"authoringSHA256":"828501ac3f537d0571cdfb5aead7e93217810d7cd2a186313865093e06736992","jsxSHA256":"96735c27b8550df3b67a6c6b8389592fe2a4d24c8a430ec5a2d711f2c551517f","compiledSHA256":"4021e996c8be9e86279631513195b6e9bfb94fad0afeb2f039b50807276fdfae","cssSHA256":"5863cb755df77bedd4158f33f73933ac0bb02b811106440af2d432772592b21e","lockSHA256":"c92d3ef3dcaa9da49c1562e22bc2141322b8e9f796fefaade129106825be9962","buildTools":{"@babel/core":"7.28.5","@babel/preset-react":"7.28.5","jspdf":"2.5.1","postcss":"8.5.6","react":"18.3.1","react-dom":"18.3.1","tailwindcss":"3.4.17"},"runtime":[{"name":"react","version":"18.3.1","sha256":"d949f1c3687aedadcedac85261865f29b17cd273997e7f6b2bfc53b2f9d4c4dd"},{"name":"react-dom","version":"18.3.1","sha256":"35f4f974f4b2bcd44da73963347f8952e341f83909e4498227d4e26b98f66f0d"},{"name":"jspdf","version":"2.5.1","sha256":"98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875"}]}</script>
   <script id="bingo-app">
 const {
   useEffect,
@@ -4446,75 +4446,134 @@ const SMART_POOL_CACHE = new Map();
 // Separate families keep the existing G4 pools, cards and paper codes stable.
 const SMART_LAW_FAMILIES = ['commute', 'associate', 'brackets'];
 const WRITTEN_FAMILIES = ['writtenAdd', 'writtenSubtract'];
-const KA2_FAMILIES = ['mentalAdd', 'mentalSubtract', ...SMART_LAW_FAMILIES, ...WRITTEN_FAMILIES, 'wordProblem'];
+// Sorted together, these targets are the pool encoded on the printed KA 2 cards.
+const KA2_TARGETS_BY_FAMILY = {
+  mentalAdd: [83, 85, 93, 216, 234, 455, 651],
+  mentalSubtract: [38, 48, 57, 226, 305, 404, 415],
+  commute: [117, 123, 149, 313, 463, 579, 684],
+  associate: [87, 109, 136, 354, 473, 477, 586],
+  brackets: [37, 45, 47, 65, 69, 71],
+  writtenAdd: [605, 765, 1443, 2301, 2319, 3634, 4791],
+  writtenSubtract: [464, 558, 1136, 2275, 2433, 2617, 3216]
+};
 function isWrittenFamily(family) {
   return WRITTEN_FAMILIES.includes(family) || family === 'writtenMixed';
 }
 function smartQueueFamilies(family) {
-  if (family === 'ka2Mixed') return KA2_FAMILIES;
+  if (family === 'ka2Mixed') return Object.keys(KA2_TARGETS_BY_FAMILY);
   return family === 'writtenMixed' ? WRITTEN_FAMILIES : family === 'lawsMixed' ? SMART_LAW_FAMILIES : family === 'mixed' ? SMART_FAMILIES : [family];
+}
+function spreadKa2Variants(candidates, count = 8) {
+  if (candidates.length <= count) return candidates;
+  return Array.from({
+    length: count
+  }, (_, i) => candidates[Math.round(i * (candidates.length - 1) / (count - 1))]);
+}
+function ka2MentalVariants(result, subtype) {
+  const candidates = [];
+  if (subtype === 'mentalAdd') {
+    for (let b = 10; b <= Math.min(99, Math.floor(result / 2)); b++) {
+      const a = result - b;
+      if (result > 100 && ![1, 2, 8, 9].includes(a % 10)) continue;
+      candidates.push({
+        label: `${a} + ${b}`
+      });
+    }
+  } else {
+    const maxRight = result < 100 ? 99 - result : 402;
+    for (let b = 10; b <= maxRight; b++) {
+      if (result > 100 && ![1, 2, 8, 9].includes(b % 10)) continue;
+      candidates.push({
+        label: `${result + b} − ${b}`
+      });
+    }
+  }
+  return spreadKa2Variants(candidates);
+}
+function ka2LawVariants(result, subtype) {
+  if (subtype === 'brackets') {
+    const left = [],
+      right = [];
+    for (let b = 14; b <= 38; b += 3) for (let c = 4; c <= 16 && c < b; c++) {
+      const aLeft = result + b + c,
+        aRight = result + b - c;
+      if (aLeft <= 99) left.push({
+        label: `(${aLeft} − ${b}) − ${c}`,
+        strategy: `${result + c} − ${c} = ${result}`
+      });
+      if (aRight <= 99) right.push({
+        label: `${aRight} − (${b} − ${c})`,
+        strategy: `${aRight} − ${b - c} = ${result}`
+      });
+    }
+    return [...spreadKa2Variants(left, 4), ...spreadKa2Variants(right, 4)];
+  }
+  const candidates = [],
+    unit = result >= 300 ? 100 : 10;
+  for (let roundSum = Math.max(30, unit); roundSum <= result - 10; roundSum += unit) {
+    const extra = result - roundSum;
+    // A single round pair and ordered complements rule out mere permutations.
+    for (let a = 7; 2 * a < roundSum; a++) {
+      const b = roundSum - a;
+      if (a % 10 === 0 || (a + extra) % 10 === 0 || (b + extra) % 10 === 0) continue;
+      const expression = subtype === 'commute' ? `${a} + ${extra} + ${b}` : `${a} + (${b} + ${extra})`;
+      const step = `(${a} + ${b}) + ${extra}`;
+      candidates.push({
+        label: expression,
+        strategy: `${step} = ${roundSum} + ${extra} = ${result}`
+      });
+    }
+  }
+  return spreadKa2Variants(candidates);
+}
+function ka2WrittenVariants(result, subtype) {
+  const columns = [10, 100, 1000];
+  const written = (operator, operands) => ({
+    kind: 'writtenArithmetic',
+    label: operands.join(` ${operator} `),
+    operands
+  });
+  if (subtype === 'writtenSubtract') {
+    const candidates = [];
+    for (let b = 100; b <= (result >= 1000 ? 3999 : 999); b += 23) {
+      const a = result + b;
+      if (columns.some(power => a % power < b % power)) candidates.push(written('−', [a, b]));
+    }
+    return spreadKa2Variants(candidates);
+  }
+  const pairs = [],
+    triples = [];
+  const hasCarry = operands => columns.some(power => operands.reduce((sum, n) => sum + n % power, 0) >= power);
+  for (let a = 109; 2 * a <= result; a += 7) {
+    const operands = [a, result - a];
+    if (hasCarry(operands)) pairs.push(written('+', operands));
+  }
+  for (let a = 109; 3 * a <= result; a += 37) {
+    for (let b = a + 8; 2 * b <= result - a; b += 43) {
+      const operands = [a, b, result - a - b];
+      if (hasCarry(operands)) triples.push(written('+', operands));
+    }
+  }
+  return [...spreadKa2Variants(pairs, 4), ...spreadKa2Variants(triples, 4)];
 }
 function buildKa2Pool() {
   const tasks = [],
     assignment = new Map();
-  const add = (subtype, label, result, detail = {}) => {
-    if (assignment.has(result)) throw new Error('Zwei KA-2-Aufgaben haben dasselbe Ergebnis.');
-    assignment.set(result, subtype);
-    tasks.push({
-      id: `smart:ka2:${subtype}:${result}`,
-      subtype,
-      label,
-      targetKey: String(result),
-      targetLabel: String(result),
-      ...detail
-    });
-  };
-  for (const [a, b] of [[57, 26], [69, 24], [48, 37], [196, 38], [398, 57], [603, 48]]) {
-    add('mentalAdd', `${a} + ${b}`, a + b);
-  }
-  for (const [a, b] of [[84, 36], [91, 53], [76, 19], [503, 198], [714, 299], [801, 397]]) {
-    add('mentalSubtract', `${a} − ${b}`, a - b);
-  }
-  for (const [a, b, c] of [[28, 17, 72], [46, 23, 54], [67, 49, 33], [145, 63, 255], [328, 79, 172], [236, 84, 364]]) {
-    const result = a + b + c;
-    add('commute', `${a} + ${b} + ${c}`, result, {
-      strategy: `(${a} + ${c}) + ${b} = ${a + c} + ${b} = ${result}`
-    });
-  }
-  for (const [a, b, c] of [[42, 18, 27], [56, 14, 39], [72, 18, 46], [170, 130, 54], [240, 160, 73], [360, 140, 86]]) {
-    const result = a + b + c;
-    add('associate', `${a} + (${b} + ${c})`, result, {
-      strategy: `(${a} + ${b}) + ${c} = ${a + b} + ${c} = ${result}`
-    });
-  }
-  for (const [a, b, c] of [[87, 29, 11], [83, 32, 14], [95, 37, 13]]) {
-    add('brackets', `(${a} − ${b}) − ${c}`, a - b - c, {
-      strategy: `${a - b} − ${c} = ${a - b - c}`
-    });
-    add('brackets', `${a} − (${b} − ${c})`, a - (b - c), {
-      strategy: `${a} − ${b - c} = ${a - (b - c)}`
-    });
-  }
-  for (const operands of [[468, 297], [759, 684], [1426, 875], [1375, 698, 246], [2718, 567, 349], [3087, 746, 958]]) {
-    add('writtenAdd', operands.join(' + '), operands.reduce((sum, n) => sum + n, 0), {
-      kind: 'writtenArithmetic',
-      operands
-    });
-  }
-  for (const [a, b] of [[834, 276], [1623, 487], [3021, 746], [4020, 1587], [5006, 2389], [7002, 3786]]) {
-    add('writtenSubtract', `${a} − ${b}`, a - b, {
-      kind: 'writtenArithmetic',
-      operands: [a, b]
-    });
-  }
-  const wordProblems = [['Vormittags werden 137 Bücher ausgeliehen, nachmittags 79.\nWie viele Bücher werden insgesamt ausgeliehen?', [137, 79]], ['Zum Schulfest kommen vormittags 186 Gäste und nachmittags 127 Gäste.\nWie viele Gäste kommen insgesamt?', [186, 127]], ['In der Bücherei stehen 520 Bücher. 86 werden ausgeliehen und 43 zurückgegeben.\nWie viele Bücher stehen danach in der Bücherei?', [520, -86, 43]], ['Im Lager liegen 684 Hefte. 175 werden verteilt, 96 kommen dazu.\nWie viele Hefte sind danach im Lager?', [684, -175, 96]], ['Die Schule druckt 368 Eintrittskarten und verkauft davon 142.\nWie viele Karten sind noch übrig?', [368, -142]], ['Im Kopierraum liegen 750 Blätter. Für Arbeitsblätter werden 286 verbraucht.\nWie viele Blätter bleiben übrig?', [750, -286]]];
-  for (const [label, [start, ...changes]] of wordProblems) {
-    const result = changes.reduce((sum, n) => sum + n, start);
-    const expression = changes.reduce((line, n) => `${line} ${n < 0 ? '−' : '+'} ${Math.abs(n)}`, String(start));
-    add('wordProblem', label, result, {
-      kind: 'wordProblem',
-      strategy: `${expression} = ${result}`
-    });
+  for (const [subtype, results] of Object.entries(KA2_TARGETS_BY_FAMILY)) {
+    const variantsFor = isWrittenFamily(subtype) ? ka2WrittenVariants : SMART_LAW_FAMILIES.includes(subtype) ? ka2LawVariants : ka2MentalVariants;
+    for (const result of results) {
+      const variants = variantsFor(result, subtype);
+      if (variants.length !== 8 || assignment.has(result)) throw new Error(`Für die KA-2-Ergebniszahl ${result} müssen acht verschiedene Aufgaben vorliegen.`);
+      assignment.set(result, subtype);
+      const targetKey = String(result);
+      for (const variant of variants) tasks.push({
+        id: `smart:ka2:${subtype}:${variant.label}`,
+        subtype,
+        targetKey,
+        targetLabel: targetKey,
+        ...variant
+      });
+    }
   }
   return {
     tasks,
@@ -4892,17 +4951,6 @@ function renderSmartTask(task) {
     createElement,
     Fragment
   } = React;
-  if (task.kind === 'wordProblem') {
-    return createElement('span', {
-      'data-testid': 'word-task',
-      className: 'inline-block max-w-full whitespace-pre-line',
-      style: {
-        fontSize: '0.48em',
-        lineHeight: 1.3,
-        maxWidth: '32em'
-      }
-    }, task.label);
-  }
   if (task.kind === 'writtenArithmetic') {
     const operands = task.operands || [task.left, task.right];
     const operator = task.subtype === 'writtenAdd' ? '+' : '−';
@@ -10255,7 +10303,6 @@ function App() {
       activeTaskName = 'Rechne schriftlich.';
     } else if (activeParams.smartFamily === 'ka2Mixed') {
       activeTaskName = {
-        wordProblem: 'Löse die Sachaufgabe.',
         commute: 'Rechne vorteilhaft.',
         associate: 'Rechne vorteilhaft.',
         brackets: 'Berechne den Term.'
@@ -11220,7 +11267,7 @@ function App() {
     className: "mt-3 text-sm font-semibold text-teal-900"
   }, "Nur Addition mit ", smartLevel === 'standard' ? 'drei oder vier' : 'drei', " Summanden. Schwerpunkt: Summanden geschickt vertauschen (Kommutativgesetz) und zusammenfassen."), smartFamily === 'ka2Mixed' ? /*#__PURE__*/React.createElement("p", {
     className: "mt-3 text-sm text-slate-600"
-  }, "Kopfrechnen, Rechengesetze, Klammeraufgaben, Sachaufgaben und schriftliches Rechnen mit bis zu vierstelligen Zahlen. Rechenwege ins Heft schreiben und das Ergebnis auf der Karte markieren. Der Pool enth\xE4lt ", poolInfo.uniqueTargets, " Ergebniswerte.") : isWrittenFamily(smartFamily) ? /*#__PURE__*/React.createElement("p", {
+  }, "Kopfrechnen, Rechengesetze, Klammeraufgaben und schriftliches Rechnen mit bis zu vierstelligen Zahlen. Schriftliche Rechnungen ins Heft schreiben und das Ergebnis auf der Karte markieren. Zu jedem der ", poolInfo.uniqueTargets, " Ergebniswerte gibt es acht Aufgabenvarianten.") : isWrittenFamily(smartFamily) ? /*#__PURE__*/React.createElement("p", {
     className: "mt-3 text-sm text-slate-600"
   }, "Rechne schriftlich im Heft. Schreibe die Zahlen stellenrichtig untereinander und markiere das Ergebnis auf deiner Karte. Ohne Taschenrechner. Aufgaben mit und ohne \xDCbertrag bzw. Entb\xFCndeln; bei gemischten Runden gleich viele Additionen und Subtraktionen. Der Pool enth\xE4lt ", poolInfo.uniqueTargets, " Ergebniswerte. Raster 2\xD72 bis 5\xD75.") : /*#__PURE__*/React.createElement("p", {
     className: "mt-3 text-sm text-slate-600"
